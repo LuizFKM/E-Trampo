@@ -1,12 +1,13 @@
-import {PaperProvider} from 'react-native-paper'
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import {PageRegistroDePonto} from './src/pages/PageRegistroDePonto'
+import { PaperProvider } from 'react-native-paper'
+import { NavigationContainer } from '@react-navigation/native';
+import TabsNavigator from './src/components/TabsNavigator';
 
-export default function App(){
+export default function App() {
   return (
     <PaperProvider>
-        <PageRegistroDePonto/>
+      <NavigationContainer>
+        <TabsNavigator />
+      </NavigationContainer>
     </PaperProvider>
   )
 }
