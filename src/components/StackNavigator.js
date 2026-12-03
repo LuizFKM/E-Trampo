@@ -7,10 +7,10 @@ function StackNavigator() {
     return (
         <Stack.Navigator
             screenOptions={{
-                headerShown: false
+                headerShown: true
             }}
         >
-            <Stack.Screen name="TabsInicio" component={TabsNavigator} />
+            <Stack.Screen name="E-Trampo" component={TabsNavigator} />
         </Stack.Navigator>
     )
 
