@@ -4,12 +4,17 @@ import TabsNavigator from './src/components/TabsNavigator';
 import PageCadastro from './src/pages/PageCadastro';
 import LoginStackNavigator from './src/components/LoginStackNavigator';
 import StackNavigator from './src/components/StackNavigator';
+import { useState } from 'react';
+import DrawerNavigator from './src/components/DrawerNavigator';
 
 export default function App() {
+  const [usuarioLogado, setUusuarioLogado] = useState(true);
+
+
   return (
     <PaperProvider>
       <NavigationContainer>
-        <StackNavigator />
+        {usuarioLogado ? <DrawerNavigator /> : <LoginStackNavigator />}
       </NavigationContainer>
     </PaperProvider>
   )

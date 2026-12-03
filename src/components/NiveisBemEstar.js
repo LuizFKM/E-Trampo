@@ -1,10 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { Surface, Text } from "react-native-paper";
 
-
-
-
-
 const OPCOES_NIVEIS = [1, 2, 3, 4, 5];
 
 function NiveisBemEstar({ title, valorSelecionado, onSelecionar, corAtiva = '#1D6B4E' }) {
