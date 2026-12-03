@@ -4,7 +4,7 @@
     "slug": "E-Trampo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/Logo E-trampo.jpg",
+    "icon": "./assets/logo-e-trampo.jpg",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -16,7 +16,7 @@
       }
     },
     "web": {
-      "favicon": "./assets/Logo E-trampo.jpg"
+      "favicon": "./assets/logo-e-trampo.jpg"
     },
     "plugins": [
       "expo-status-bar",
@@ -25,6 +25,12 @@
         {
           "photosPermission": "O app precisa acessar suas fotos para definir sua imagem de perfil.",
           "cameraPermission": "O app precisa acessar sua câmera para tirar sua foto de perfil."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O app precisa acessar sua localização para mostrar vagas próximas."
         }
       ]
     ]

@@ -11,7 +11,7 @@ function PageCadastro() {
     >   
         <View style={styles.header}>
             <Image
-                source={require('../../assets/Logo E-Trampo.jpg')}
+                source={require('../../assets/logo-e-trampo.jpg')}
                 style={styles.logo}
              />
         <Text style={styles.titulo}>E-Trampo</Text>
