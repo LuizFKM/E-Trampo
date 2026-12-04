@@ -13,9 +13,9 @@ function PageBemEstar() {
 
     function handleSalvar() {
         humor,
-            disposicao,
-            estresse
-            console.log({ humor, disposicao, estresse })
+        disposicao,
+        estresse
+        console.log({ humor, disposicao, estresse })
     }
 
 
