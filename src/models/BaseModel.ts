@@ -9,6 +9,19 @@ abstract class BaseModel{
         this.atualizadoEm = dados?.atualizadoEm || new Date();
     }
 
+    toFirestore(): any {
+        const {...dados} = this;
+        return dados
+    }
+
+    fromFirestore(snapshot: any, options?: any): BaseModel{
+        const dados = snapshot.data(options)
+        this.id = snapshot.id
+        this.criadoEm = snapshot.criadoEm
+        this.atualizadoEm = snapshot.atualizadoEm
+        return this
+    }
+
 
     getId(){
         return this.id;
@@ -21,6 +34,14 @@ abstract class BaseModel{
     getAtualizadoEm(){
         return this.atualizadoEm;
     }   
+
+    setId(id: string){
+        this.id = id
+    }
+
+    setAtualizadoEm(atualizadoEm: Date){
+        this.atualizadoEm = atualizadoEm
+    }
 
 }
 

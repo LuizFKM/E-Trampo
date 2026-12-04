@@ -32,3 +32,5 @@ class Jornada extends BaseModel{
         return this.horasDiarias;
     }
 }
+
+export default Jornada;
