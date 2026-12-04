@@ -1,36 +1,60 @@
+import { Timestamp } from "firebase/firestore";
 import BaseModel from "./BaseModel";
 
-enum StatusPonto {
+export enum StatusPonto {
     Normal = "Normal",
     Atrasado = "Atrasado",
     Falta = "Falta",
 }
 
-class RegistroPonto extends BaseModel{
-    private dataHora: Date[] | null;
+class RegistroPonto extends BaseModel {
+    private dataHora: Date[];
     private status: StatusPonto | null;
     private local: string | null;
     private justificativa: string | null;
 
-    constructor(dados?:any){
+    constructor(dados?: any) {
         super(dados);
-        this.dataHora = dados?.dataHora || null;
+        // Converte Timestamp do Firestore para Date se necessário
+        this.dataHora = Array.isArray(dados?.dataHora)
+            ? dados.dataHora.map((item: any) =>
+                item?.toDate ? item.toDate() : new Date(item)
+            )
+            : [];
         this.status = dados?.status || null;
         this.local = dados?.local || null;
         this.justificativa = dados?.justificativa || null;
     }
-    
-    getDataHora(){
-        return this.dataHora;
+
+    adicionarDataHora(data: Date) {
+        this.dataHora.push(data);
     }
-    getStatus(){
-        return this.status;
+
+    setStatus(status: StatusPonto) { this.status = status; }
+    setLocal(local: string) { this.local = local; }
+    setJustificativa(justificativa: string | null) { this.justificativa = justificativa; }
+
+    getDataHora() { return this.dataHora; }
+    getStatus() { return this.status; }
+    getLocal() { return this.local; }
+    getJustificativa() { return this.justificativa; }
+
+    override toFirestore(): any {
+        const dados = super.toFirestore();
+        delete dados.id;
+        return dados;
     }
-    getLocal(){
-        return this.local;
+
+    override fromFirestore(snapshot: any, options?: any): RegistroPonto {
+        const data = snapshot.data(options);
+        return new RegistroPonto({
+            id: snapshot.id,
+            ...data,
+        });
     }
-    getJustificativa(){
-        return this.justificativa;
+
+    getPrimeiraBatida(): Date | null {
+        return this.dataHora[0] ?? null
     }
 }
 
