@@ -7,10 +7,9 @@ enum StatusPonto {
 }
 
 class RegistroPonto extends BaseModel{
-    private dataHora: Date | null;
+    private dataHora: Date[] | null;
     private status: StatusPonto | null;
     private local: string | null;
-    private foto: string | null;
     private justificativa: string | null;
 
     constructor(dados?:any){
@@ -18,7 +17,6 @@ class RegistroPonto extends BaseModel{
         this.dataHora = dados?.dataHora || null;
         this.status = dados?.status || null;
         this.local = dados?.local || null;
-        this.foto = dados?.foto || null;
         this.justificativa = dados?.justificativa || null;
     }
     
@@ -30,9 +28,6 @@ class RegistroPonto extends BaseModel{
     }
     getLocal(){
         return this.local;
-    }
-    getFoto(){
-        return this.foto;
     }
     getJustificativa(){
         return this.justificativa;

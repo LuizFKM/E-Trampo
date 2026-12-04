@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, Alert, StyleSheet, ScrollView } from "react-native";
-import { Button, Card, Divider, Icon, Surface, Text } from "react-native-paper";
+import { Button, Card, Icon, Surface, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
 import LocalizacaoMapa from "../components/LocalizacaoMapa";
@@ -12,7 +12,7 @@ const LOCAL_EMPRESA = {
 };
 const RAIO_PERMITIDO_METROS = 100;
 
-// Calcula distância em metros entre duas coordenadas (Fórmula de Haversine)
+
 function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const toRad = (v) => (v * Math.PI) / 180;
@@ -30,8 +30,7 @@ function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
 function PageRegistroDePonto() {
   const [localizacao, setLocalizacao] = useState(null);
   const [carregando, setCarregando] = useState(true);
-  const [entrada, setEntrada] = useState(null);
-  const [saida, setSaida] = useState(null);
+  const [registros, setRegistros] = useState([]);
 
   const distancia = localizacao
     ? calcularDistanciaMetros(
@@ -80,27 +79,26 @@ function PageRegistroDePonto() {
     });
   }
 
+  const proximoTipoDePonto = registros.length % 2 === 0 ? "Entrada" : "Saída"
+
   function handleRegistrarPonto() {
     if (!localizacao || !dentroDaArea) return;
-
     const horaAtual = formatarHoraAtual();
+    
+    const novoRegistro = {
+        id: Date.now().toString(),
+        tipo: proximoTipoDePonto,
+        hora:formatarHoraAtual(),
+        distancia,
+    };
 
-    if (!entrada) {
-      setEntrada({ hora: horaAtual, distancia });
-    } else if (!saida) {
-      setSaida({ hora: horaAtual, distancia });
-    }
+    setRegistros((anteriores) => [...anteriores, novoRegistro])
+    console.log(registros)
   }
 
   useEffect(() => {
     obterLocalizacao();
   }, []);
-
-  const textoBotao = !entrada
-    ? "Registrar entrada"
-    : !saida
-    ? "Registrar saída"
-    : "Ponto concluído";
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
@@ -150,27 +148,39 @@ function PageRegistroDePonto() {
                   </Text>
                 </View>
               </View>
+            <View style={styles.registrosContainer} >
+              {registros.map((item, index)=>(
+                <Surface style={styles.surface} key={item.id}>
+                    <View style={styles.registroTextContainer} >
+                    <Text style={styles.registroHora}>
+                        {item.hora}
+                    </Text>
+                    <Text style={styles.registroSub}>
+                        {item.tipo}
+                    </Text>
+                </View>
+                </Surface>
+              ))}
+            </View>
 
               
             </Card.Content>
           </Card>
 
-          {/* Botão principal */}
           <Button
             mode="contained"
             icon="clock-outline"
             onPress={handleRegistrarPonto}
-            disabled={!localizacao || carregando || !dentroDaArea || Boolean(saida)}
+            disabled={!localizacao || carregando || !dentroDaArea}
             buttonColor="#1D6B4E"
             textColor="#FFFFFF"
             style={styles.botaoRegistrar}
             contentStyle={styles.botaoContent}
             labelStyle={styles.botaoLabel}
           >
-            {textoBotao}
+            Registrar Ponto
           </Button>
 
-          {/* Texto informativo inferior */}
           <View style={styles.infoFooter}>
             <Icon source="map-marker-outline" size={20} color="#6E7772" />
             <Text style={styles.infoText}>
@@ -299,6 +309,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: "#6E7772",
+  },
+
+  registrosContainer:{
+    flexWrap: "wrap",
+    flexDirection: "row",
+    gap: 12,
+  },
+  registroTextContainer:{
+    alignItems: "center",
+    padding: 12,
+  },
+  surface: {
+    height: 48,
+    borderRadius: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffff",
   },
 });
 
