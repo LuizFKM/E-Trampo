@@ -4,14 +4,27 @@ import { Button, Card, Icon, Surface, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
 import LocalizacaoMapa from "../components/LocalizacaoMapa";
-
+import useRegistroPontoService from "../services/registroPontoService";
+import Funcionario from "../models/Funcionario";
+import Jornada, { Turno, TipoEscala } from "../models/Jornada";
 
 const LOCAL_EMPRESA = {
-  latitude: -26.51222,
-  longitude: -51.98499
+  latitude: -26.4832633,
+  longitude: -51.9873073,
 };
-const RAIO_PERMITIDO_METROS = 100;
+const RAIO_PERMITIDO_METROS = 1000;
 
+const funcionarioMock = new Funcionario({
+  id: "func_teste_04",
+  nome: "João Silva",
+  jornada: new Jornada({
+    turno: Turno.Diurno,
+    tipoEscala: TipoEscala.QuarentaSemanais,
+    horasDiarias: 8,
+    horarioEntrada: "18:00",
+    horarioSaida: "23:00",
+  }),
+});
 
 function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -28,9 +41,13 @@ function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
 }
 
 function PageRegistroDePonto() {
+  const [funcionario] = useState(funcionarioMock);
   const [localizacao, setLocalizacao] = useState(null);
   const [carregando, setCarregando] = useState(true);
-  const [registros, setRegistros] = useState([]);
+  const [salvando, setSalvando] = useState(false);
+  const [batidasHoje, setBatidasHoje] = useState([]); // Array de Date[]
+
+  const { registrarPonto, buscarPontoDeHoje } = useRegistroPontoService();
 
   const distancia = localizacao
     ? calcularDistanciaMetros(
@@ -71,39 +88,56 @@ function PageRegistroDePonto() {
     }
   }
 
-  function formatarHoraAtual() {
-    const agora = new Date();
-    return agora.toLocaleTimeString("pt-BR", {
+  async function carregarPontosDeHoje() {
+    try {
+      const registroDoDia = await buscarPontoDeHoje(funcionario.getId());
+      if (registroDoDia) {
+        setBatidasHoje(registroDoDia.getDataHora());
+      }
+    } catch (error) {
+      console.error("Erro ao carregar pontos de hoje:", error);
+    }
+  }
+
+  function formatarHora(data) {
+    return data.toLocaleTimeString("pt-BR", {
       hour: "2-digit",
       minute: "2-digit",
     });
   }
 
-  const proximoTipoDePonto = registros.length % 2 === 0 ? "Entrada" : "Saída"
+  async function handleRegistrarPonto() {
+    if (!localizacao) return;
+    setSalvando(true);
 
-  function handleRegistrarPonto() {
-    if (!localizacao || !dentroDaArea) return;
-    const horaAtual = formatarHoraAtual();
-    
-    const novoRegistro = {
-        id: Date.now().toString(),
-        tipo: proximoTipoDePonto,
-        hora:formatarHoraAtual(),
-        distancia,
-    };
+    try {
+      const agora = new Date();
+      const localFormatado = `${localizacao.latitude.toFixed(5)}, ${localizacao.longitude.toFixed(5)}`;
 
-    setRegistros((anteriores) => [...anteriores, novoRegistro])
-    console.log(registros)
+      const registroAtualizado = await registrarPonto(
+        funcionario,
+        agora,
+        localFormatado
+      );
+
+      setBatidasHoje([...registroAtualizado.getDataHora()]);
+      Alert.alert("Sucesso", "Registro realizado com sucesso!");
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Erro", "Erro ao registrar o ponto!");
+    } finally {
+      setSalvando(false);
+    }
   }
 
   useEffect(() => {
     obterLocalizacao();
+    carregarPontosDeHoje();
   }, []);
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Bloco superior do Mapa + Banner flutuante */}
         <View style={styles.mapWrapper}>
           <LocalizacaoMapa
             localizacao={localizacao}
@@ -131,10 +165,7 @@ function PageRegistroDePonto() {
               <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>Hoje</Text>
                 <View
-                  style={[
-                    styles.badge,
-                    !dentroDaArea && styles.badgeFora,
-                  ]}
+                  style={[styles.badge, !dentroDaArea && styles.badgeFora]}
                 >
                   <Text
                     style={[
@@ -148,22 +179,21 @@ function PageRegistroDePonto() {
                   </Text>
                 </View>
               </View>
-            <View style={styles.registrosContainer} >
-              {registros.map((item, index)=>(
-                <Surface style={styles.surface} key={item.id}>
-                    <View style={styles.registroTextContainer} >
-                    <Text style={styles.registroHora}>
-                        {item.hora}
-                    </Text>
-                    <Text style={styles.registroSub}>
-                        {item.tipo}
-                    </Text>
-                </View>
-                </Surface>
-              ))}
-            </View>
 
-              
+              <View style={styles.registrosContainer}>
+                {batidasHoje.map((dataItem, index) => (
+                  <Surface style={styles.surface} key={index}>
+                    <View style={styles.registroTextContainer}>
+                      <Text style={styles.registroHora}>
+                        {formatarHora(dataItem)}
+                      </Text>
+                      <Text style={styles.registroSub}>
+                        {index % 2 === 0 ? "Entrada" : "Saída"}
+                      </Text>
+                    </View>
+                  </Surface>
+                ))}
+              </View>
             </Card.Content>
           </Card>
 
@@ -171,7 +201,8 @@ function PageRegistroDePonto() {
             mode="contained"
             icon="clock-outline"
             onPress={handleRegistrarPonto}
-            disabled={!localizacao || carregando || !dentroDaArea}
+            loading={salvando}
+            disabled={!localizacao || carregando || salvando || !dentroDaArea}
             buttonColor="#1D6B4E"
             textColor="#FFFFFF"
             style={styles.botaoRegistrar}
