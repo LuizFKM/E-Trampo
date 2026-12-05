@@ -5,37 +5,40 @@ export enum StatusPonto {
     Normal = "Normal",
     Atrasado = "Atrasado",
     Falta = "Falta",
+    Antecipado = "Antecipado"
+}
+
+export interface Batida {
+  dataHora: Date;
+  status: StatusPonto;
+  tipo: string;
 }
 
 class RegistroPonto extends BaseModel {
-    private dataHora: Date[];
-    private status: StatusPonto | null;
+    private batidas: Batida[];
     private local: string | null;
     private justificativa: string | null;
 
     constructor(dados?: any) {
         super(dados);
-        // Converte Timestamp do Firestore para Date se necessário
-        this.dataHora = Array.isArray(dados?.dataHora)
-            ? dados.dataHora.map((item: any) =>
-                item?.toDate ? item.toDate() : new Date(item)
-            )
-            : [];
-        this.status = dados?.status || null;
+        this.batidas = Array.isArray(dados?.batidas) ? dados.batidas.map((b: any) => ({ 
+          dataHora: b?.dataHora?.toDate ? b.dataHora.toDate() : new Date(b.dataHora),
+          status: b.status || StatusPonto.Normal,
+          tipo: b.tipo || "Entrada",
+        }))
+      : [];
         this.local = dados?.local || null;
         this.justificativa = dados?.justificativa || null;
     }
 
-    adicionarDataHora(data: Date) {
-        this.dataHora.push(data);
-    }
+    adicionarBatida(batida: Batida) {
+    this.batidas.push(batida);
+  }
 
-    setStatus(status: StatusPonto) { this.status = status; }
     setLocal(local: string) { this.local = local; }
     setJustificativa(justificativa: string | null) { this.justificativa = justificativa; }
 
-    getDataHora() { return this.dataHora; }
-    getStatus() { return this.status; }
+    getBatidas() { return this.batidas; }
     getLocal() { return this.local; }
     getJustificativa() { return this.justificativa; }
 
@@ -51,10 +54,6 @@ class RegistroPonto extends BaseModel {
             id: snapshot.id,
             ...data,
         });
-    }
-
-    getPrimeiraBatida(): Date | null {
-        return this.dataHora[0] ?? null
     }
 }
 
