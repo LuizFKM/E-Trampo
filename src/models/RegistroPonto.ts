@@ -5,6 +5,7 @@ export enum StatusPonto {
     Normal = "Normal",
     Atrasado = "Atrasado",
     Falta = "Falta",
+    Antecipado = "Antecipado"
 }
 
 export interface Batida {

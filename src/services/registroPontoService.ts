@@ -1,12 +1,12 @@
-import RegistroPonto, { StatusPonto } from "../models/RegistroPonto";
+import RegistroPonto, { Batida, StatusPonto } from "../models/RegistroPonto";
 import Funcionario from "../models/Funcionario";
 import Jornada from "../models/Jornada";
 import RegistroPontoRepository from "../repositories/RegistroPontoRepository";
 
 const TOLERANCIA_MINUTOS = 10;
+const ROTULOS_BATIDA = ["Entrada", "Saída Almoço", "Retorno", "Saída"];
 
 function useRegistroPontoService() {
-  // Gera o ID no formato "YYYY-MM-DD" respeitando o fuso horário local
   const gerarIdDoDia = (data: Date): string => {
     const ano = data.getFullYear();
     const mes = String(data.getMonth() + 1).padStart(2, "0");
@@ -14,25 +14,38 @@ function useRegistroPontoService() {
     return `${ano}-${mes}-${dia}`;
   };
 
-  // Compara o horário da primeira batida com o horário de entrada da Jornada
-  const avaliarStatusEntrada = (
+  const avaliarBatida = (
     dataBatida: Date,
+    indiceBatida: number,
     jornada?: Jornada
-  ): StatusPonto => {
-    const horarioPrevisto = jornada?.getHorarioEntrada();
-    if (!horarioPrevisto) return StatusPonto.Normal;
+  ): Batida => {
+    const horarios = jornada?.getHorariosPrevistos() ?? [];
+    const horarioPrevisto = horarios[indiceBatida];
+    const tipo =
+      ROTULOS_BATIDA[indiceBatida] ??
+      (indiceBatida % 2 === 0 ? "Entrada" : "Saída");
 
-    const [horaPrevista, minutoPrevisto] = horarioPrevisto
-      .split(":")
-      .map(Number);
+    if (!horarioPrevisto) {
+      return { dataHora: dataBatida, status: StatusPonto.Normal, tipo };
+    }
 
+    const [horaPrevista, minutoPrevisto] = horarioPrevisto.split(":").map(Number);
     const minutosPrevistos = horaPrevista * 60 + minutoPrevisto;
-    const minutosBatida =
-      dataBatida.getHours() * 60 + dataBatida.getMinutes();
+    const minutosBatida = dataBatida.getHours() * 60 + dataBatida.getMinutes();
 
-    return minutosBatida > minutosPrevistos + TOLERANCIA_MINUTOS
-      ? StatusPonto.Atrasado
-      : StatusPonto.Normal;
+    const ehEntrada = indiceBatida % 2 === 0;
+    let status = StatusPonto.Normal;
+
+    if (ehEntrada && minutosBatida > minutosPrevistos + TOLERANCIA_MINUTOS) {
+      status = StatusPonto.Atrasado;
+    } else if (
+      !ehEntrada &&
+      minutosBatida < minutosPrevistos - TOLERANCIA_MINUTOS
+    ) {
+      status = StatusPonto.Antecipado;
+    }
+
+    return { dataHora: dataBatida, status, tipo };
   };
 
   const registrarPonto = async (
@@ -50,36 +63,35 @@ function useRegistroPontoService() {
       const repository = new RegistroPontoRepository(funcionarioId);
       const idDia = gerarIdDoDia(dataHora);
 
-      // 1. Busca se já existe registro aberto hoje na subcoleção
       let registroDoDia = await repository.buscarId(idDia);
 
+      // Descobre qual é o índice desta batida no dia (0, 1, 2 ou 3)
+      const indiceBatida = registroDoDia ? registroDoDia.getBatidas().length : 0;
+
+      // Gera o objeto Batida já com { dataHora, status, tipo } avaliados
+      const novaBatida = avaliarBatida(
+        dataHora,
+        indiceBatida,
+        funcionario.getJornada()
+      );
+
       if (registroDoDia) {
-        // Batidas subsequentes do dia (ex: 12:00, 13:00, 17:00)
-        registroDoDia.adicionarDataHora(dataHora);
+        registroDoDia.adicionarBatida(novaBatida);
         registroDoDia.setLocal(local);
         if (justificativa) {
           registroDoDia.setJustificativa(justificativa);
         }
       } else {
-        // Primeira batida do dia (ex: 08:00) -> avalia atraso pela Jornada
-        const statusCalculado = avaliarStatusEntrada(
-          dataHora,
-          funcionario.getJornada()
-        );
-
         registroDoDia = new RegistroPonto({
           id: idDia,
-          dataHora: [dataHora],
-          status: statusCalculado,
+          batidas: [novaBatida],
           local,
           justificativa,
         });
 
-        // Sincroniza a composição em memória no objeto Funcionario
         funcionario.registrarPonto(registroDoDia);
       }
 
-      // 2. Salva no Firestore (como já tem id = "YYYY-MM-DD", o BaseRepository usa setDoc)
       await repository.salvar(registroDoDia);
 
       return registroDoDia;
