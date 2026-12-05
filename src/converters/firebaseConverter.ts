@@ -7,7 +7,7 @@ import BaseModel from "../models/BaseModel";
 function firebaseConverter<T extends BaseModel>(ModelClass: new () => T): any {
     // Conversor de classe para um objeto plano do firestore
     function toFirestore(value: BaseModel): any {
-        value.toFirestore()
+        return value.toFirestore()
     }
 
     // Conversor de objeto plano do firestore para uma classe
