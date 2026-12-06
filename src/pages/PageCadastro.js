@@ -18,7 +18,9 @@ import {
   TextInput,
 } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Turno, TipoEscala } from "../models/Jornada";
+import Jornada, { Turno, TipoEscala } from "../models/Jornada";
+import Funcionario from "../models/Funcionario";
+import useAuthService from "../services/cadastroService";
 
 function formatarHorarioInput(texto) {
   const numeros = texto.replace(/\D/g, "").slice(0, 4);
@@ -34,12 +36,26 @@ function formatarCpfInput(texto) {
     .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
 }
 
+function traduzirErroCadastro(code) {
+  switch (code) {
+    case "auth/email-already-in-use":
+      return "Este e-mail já está cadastrado.";
+    case "auth/invalid-email":
+      return "O formato do e-mail é inválido.";
+    case "auth/weak-password":
+      return "A senha deve ter pelo menos 6 caracteres.";
+    default:
+      return "Não foi possível concluir o cadastro. Tente novamente.";
+  }
+}
+
 function PageCadastro({ navigation }) {
   const [nome, setNome] = useState("");
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [carregando, setCarregando] = useState(false);
 
   const [turno, setTurno] = useState(Turno.Diurno);
   const [tipoEscala, setTipoEscala] = useState(TipoEscala.QuarentaSemanais);
@@ -50,6 +66,8 @@ function PageCadastro({ navigation }) {
   const [retornoAlmoco, setRetornoAlmoco] = useState("13:00");
   const [saidaFim, setSaidaFim] = useState("17:00");
 
+  const { cadastrarEmailSenha } = useAuthService();
+
   // Referências para pular o foco automaticamente entre os campos
   const cpfRef = useRef(null);
   const emailRef = useRef(null);
@@ -59,7 +77,6 @@ function PageCadastro({ navigation }) {
   const retornoAlmocoRef = useRef(null);
   const saidaFimRef = useRef(null);
 
-  // Avança automaticamente para o próximo horário ao completar 4 dígitos (HH:MM)
   function handleChangeHorario(texto, setter, proximoRef) {
     const formatado = formatarHorarioInput(texto);
     setter(formatado);
@@ -68,7 +85,7 @@ function PageCadastro({ navigation }) {
       if (proximoRef?.current) {
         proximoRef.current.focus();
       } else {
-        Keyboard.dismiss(); // Fecha o teclado ao terminar o último horário
+        Keyboard.dismiss();
       }
     }
   }
@@ -76,6 +93,16 @@ function PageCadastro({ navigation }) {
   function validarFormulario() {
     if (!nome.trim() || !cpf.trim() || !email.trim() || !senha.trim()) {
       Alert.alert("Atenção", "Preencha todos os dados pessoais e de acesso.");
+      return false;
+    }
+
+    if (cpf.replace(/\D/g, "").length !== 11) {
+      Alert.alert("CPF inválido", "Informe os 11 dígitos do CPF.");
+      return false;
+    }
+
+    if (senha.length < 6) {
+      Alert.alert("Senha curta", "A senha deve ter pelo menos 6 caracteres.");
       return false;
     }
 
@@ -93,16 +120,14 @@ function PageCadastro({ navigation }) {
     return true;
   }
 
-  function handlePrepararCadastro() {
+  async function handleCadastrar() {
     Keyboard.dismiss();
     if (!validarFormulario()) return;
 
-    const payloadCadastro = {
-      nome: nome.trim(),
-      cpf: cpf.replace(/\D/g, ""),
-      email: email.trim().toLowerCase(),
-      senha,
-      jornada: {
+    setCarregando(true);
+
+    try {
+      const jornada = new Jornada({
         turno,
         tipoEscala,
         horasDiarias: Number(horasDiarias) || 8,
@@ -112,10 +137,36 @@ function PageCadastro({ navigation }) {
           retornoAlmoco,
           saidaFim,
         ],
-      },
-    };
+      });
 
-    console.log("Dados prontos para o service:", payloadCadastro);
+      const novoFuncionario = new Funcionario({
+        nome: nome.trim(),
+        cpf: cpf.replace(/\D/g, ""),
+        email: email.trim().toLowerCase(),
+        jornada,
+      });
+
+      await cadastrarEmailSenha(novoFuncionario, senha);
+
+      Alert.alert(
+        "Cadastro realizado!",
+        "Enviamos um e-mail de confirmação. Verifique sua caixa de entrada antes de fazer login.",
+        [
+          {
+            text: "Ir para Login",
+            onPress: () => navigation?.goBack(),
+          },
+        ]
+      );
+    } catch (error) {
+      console.error("Erro ao cadastrar funcionário:", error);
+      const mensagem = error?.code
+        ? traduzirErroCadastro(error.code)
+        : error?.message || "Erro inesperado ao cadastrar.";
+      Alert.alert("Erro no cadastro", mensagem);
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
@@ -370,7 +421,9 @@ function PageCadastro({ navigation }) {
 
             <Button
               mode="contained"
-              onPress={handlePrepararCadastro}
+              onPress={handleCadastrar}
+              loading={carregando}
+              disabled={carregando}
               buttonColor="#1D6B4E"
               textColor="#FFFFFF"
               style={styles.button}
@@ -384,6 +437,7 @@ function PageCadastro({ navigation }) {
               <Button
                 mode="text"
                 onPress={() => navigation.goBack()}
+                disabled={carregando}
                 textColor="#1D6B4E"
               >
                 Já tenho conta • Voltar ao Login

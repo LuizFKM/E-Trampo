@@ -1,24 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ScrollView, StyleSheet } from "react-native";
 import { ActivityIndicator, Surface, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
+import { useSelector } from "react-redux";
 import Historicos from "../components/Historicos";
 import useRegistroPontoService from "../services/registroPontoService";
 import useBemEstarService from "../services/bemEstarService";
 import Funcionario from "../models/Funcionario";
-import Jornada, { Turno, TipoEscala } from "../models/Jornada";
-
-const funcionarioMock = new Funcionario({
-  id: "func_teste_01",
-  nome: "João Silva",
-  jornada: new Jornada({
-    turno: Turno.Diurno,
-    tipoEscala: TipoEscala.QuarentaSemanais,
-    horasDiarias: 8,
-    horariosPrevistos: ["08:00", "12:00", "13:00", "17:00"],
-  }),
-});
 
 const LABELS_NIVEL = {
   1: "Muito Baixo",
@@ -29,17 +18,23 @@ const LABELS_NIVEL = {
 };
 
 function PageHome() {
+  const funcionarioDados = useSelector(
+    (state) => state.funcionarioLogado?.funcionarioLogado
+  );
+
+  const funcionario = useMemo(
+    () => (funcionarioDados ? new Funcionario(funcionarioDados) : null),
+    [funcionarioDados]
+  );
+
   const [agora, setAgora] = useState(new Date());
   const [carregando, setCarregando] = useState(true);
   const [itensPontoOntem, setItensPontoOntem] = useState([]);
   const [itensBemEstarOntem, setItensBemEstarOntem] = useState([]);
 
   const { buscarPontoDeOntem } = useRegistroPontoService();
-  const { buscarPontoDeHoje} = useRegistroPontoService();
   const { buscarBemEstarDeOntem } = useBemEstarService();
-  const { buscarBemEstarDeHoje } = useBemEstarService();
 
-  // Atualiza o relógio a cada segundo
   useEffect(() => {
     const timer = setInterval(() => {
       setAgora(new Date());
@@ -47,20 +42,21 @@ function PageHome() {
     return () => clearInterval(timer);
   }, []);
 
-  // Recarrega os históricos sempre que a Home entrar em foco
   useFocusEffect(
     useCallback(() => {
+      const funcionarioId = funcionario?.getId();
+      if (!funcionarioId) {
+        setCarregando(false);
+        return;
+      }
+
       async function carregarHistoricos() {
         setCarregando(true);
         try {
           const [pontoOntem, bemEstarOntem] = await Promise.all([
-            buscarPontoDeHoje(funcionarioMock.getId()),
-            buscarBemEstarDeHoje(funcionarioMock.getId()),
+            buscarPontoDeOntem(funcionarioId),
+            buscarBemEstarDeOntem(funcionarioId),
           ]);
-
-          console.log("Ponto retornado:", pontoOntem);
-          console.log("Batidas do ponto:", pontoOntem?.getBatidas());
-          console.log("Bem-estar retornado:", bemEstarOntem);
 
           if (pontoOntem) {
             const formatados = pontoOntem.getBatidas().map((batida, idx) => ({
@@ -87,15 +83,18 @@ function PageHome() {
                 titulo: "Humor",
                 subtitulo: LABELS_NIVEL[bemEstarOntem.getNivelHumor()] ?? "",
                 valorDireita: `${bemEstarOntem.getNivelHumor()}/5`,
-                destaqueCor: bemEstarOntem.getNivelHumor() <= 2 ? "alerta" : "normal",
+                destaqueCor:
+                  bemEstarOntem.getNivelHumor() <= 2 ? "alerta" : "normal",
               },
               {
                 id: "disposicao",
                 icone: "lightning-bolt-outline",
                 titulo: "Disposição",
-                subtitulo: LABELS_NIVEL[bemEstarOntem.getNivelDisposicao()] ?? "",
+                subtitulo:
+                  LABELS_NIVEL[bemEstarOntem.getNivelDisposicao()] ?? "",
                 valorDireita: `${bemEstarOntem.getNivelDisposicao()}/5`,
-                destaqueCor: bemEstarOntem.getNivelDisposicao() <= 2 ? "alerta" : "normal",
+                destaqueCor:
+                  bemEstarOntem.getNivelDisposicao() <= 2 ? "alerta" : "normal",
               },
               {
                 id: "estresse",
@@ -103,7 +102,8 @@ function PageHome() {
                 titulo: "Estresse",
                 subtitulo: LABELS_NIVEL[bemEstarOntem.getNivelEstresse()] ?? "",
                 valorDireita: `${bemEstarOntem.getNivelEstresse()}/5`,
-                destaqueCor: bemEstarOntem.getNivelEstresse() >= 4 ? "alerta" : "normal",
+                destaqueCor:
+                  bemEstarOntem.getNivelEstresse() >= 4 ? "alerta" : "normal",
               },
             ]);
           } else {
@@ -117,7 +117,7 @@ function PageHome() {
       }
 
       carregarHistoricos();
-    }, [])
+    }, [funcionario])
   );
 
   const ontem = new Date(agora);
@@ -138,21 +138,18 @@ function PageHome() {
     month: "long",
   });
 
+  const primeiroNome = funcionario?.getNome()?.split(" ")[0] ?? "Funcionário";
+
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Saudação */}
-        <Text style={styles.saudacao}>
-          Olá, {funcionarioMock.getNome()?.split(" ")[0]}
-        </Text>
+        <Text style={styles.saudacao}>Olá, {primeiroNome}</Text>
 
-        {/* Bloco 1: Horário Atual em Destaque */}
         <Surface style={styles.relogioCard} elevation={1}>
           <Text style={styles.relogioHora}>{horaFormatada}</Text>
           <Text style={styles.relogioData}>{dataHojeFormatada}</Text>
         </Surface>
 
-        {/* Bloco 2: Os dois Cards de Histórico */}
         {carregando ? (
           <ActivityIndicator
             size="small"

@@ -6,16 +6,16 @@ import LoginStackNavigator from './src/components/LoginStackNavigator';
 import StackNavigator from './src/components/StackNavigator';
 import { useState } from 'react';
 import DrawerNavigator from './src/components/DrawerNavigator';
+import store from './store';
+import { Provider } from 'react-redux';
+import Main from './main';
 
 export default function App() {
-  const [usuarioLogado, setUusuarioLogado] = useState(false);
 
 
   return (
-    <PaperProvider>
-      <NavigationContainer>
-        {usuarioLogado ? <DrawerNavigator /> : <LoginStackNavigator />}
-      </NavigationContainer>
-    </PaperProvider>
+    <Provider store={store}>
+      <Main />
+    </Provider>
   )
 }

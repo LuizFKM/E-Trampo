@@ -1,42 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import NiveisBemEstar from "../components/NiveisBemEstar";
 import { ActivityIndicator, Button, Text } from "react-native-paper";
 import { Alert, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
 import useBemEstarService from "../services/bemEstarService";
 import Funcionario from "../models/Funcionario";
-import Jornada, { Turno, TipoEscala } from "../models/Jornada";
-
-const funcionarioMock = new Funcionario({
-    id: "func_teste_01",
-    nome: "João Silva",
-    jornada: new Jornada({
-        turno: Turno.Diurno,
-        tipoEscala: TipoEscala.QuarentaSemanais,
-        horasDiarias: 8,
-        horarioEntrada: "18:00",
-        horarioSaida: "23:00",
-    }),
-});
 
 function PageBemEstar() {
-    const [funcionario] = useState(funcionarioMock)
-    const [carregando, setCarregando] = useState(true);
-    const [salvando, setSalvando] = useState(false)
-    const [jaRegistradoHoje, setJaRegistradoHoje] = useState(false);
-    
-    
-    const [disposicao, setDisposicao] = useState(null);
-    const [estresse, setEstresse] = useState(null);
-    const [humor, setHumor] = useState(null);
+  const funcionarioDados = useSelector(
+    (state) => state.funcionarioLogado?.funcionarioLogado
+  );
 
-    const { registrarBemEstar, buscarBemEstarDeHoje } = useBemEstarService();
+  const funcionario = useMemo(
+    () => (funcionarioDados ? new Funcionario(funcionarioDados) : null),
+    [funcionarioDados]
+  );
 
-    useEffect(() => {
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [jaRegistradoHoje, setJaRegistradoHoje] = useState(false);
+
+  const [disposicao, setDisposicao] = useState(null);
+  const [estresse, setEstresse] = useState(null);
+  const [humor, setHumor] = useState(null);
+
+  const { registrarBemEstar, buscarBemEstarDeHoje } = useBemEstarService();
+
+  useEffect(() => {
+    const funcionarioId = funcionario?.getId();
+    if (!funcionarioId) {
+      setCarregando(false);
+      return;
+    }
+
     async function verificarCheckInHoje() {
       setCarregando(true);
       try {
-        const registroHoje = await buscarBemEstarDeHoje(funcionario.getId());
+        const registroHoje = await buscarBemEstarDeHoje(funcionarioId);
 
         if (registroHoje) {
           setHumor(registroHoje.getNivelHumor());
@@ -52,46 +53,48 @@ function PageBemEstar() {
     }
 
     verificarCheckInHoje();
-  }, []);
+  }, [funcionario]);
 
+  async function handleRegistrarBemEstar() {
+    if (!funcionario) {
+      Alert.alert("Erro", "Funcionário não autenticado.");
+      return;
+    }
 
-    async function handleRegistrarBemEstar() {
-        if (!humor || !estresse || !disposicao) {
-            Alert.alert("Marque todas as caixas")
-            return;
-        }
+    if (!humor || !estresse || !disposicao) {
+      Alert.alert("Atenção", "Marque todas as caixas.");
+      return;
+    }
 
-        setSalvando(true);
-
-        try {
-            if (jaRegistradoHoje) {
+    if (jaRegistradoHoje) {
       Alert.alert("Aviso", "Bem-estar já registrado no dia de hoje!");
       return;
     }
 
-            const agora = new Date();
+    setSalvando(true);
 
-            const registroDeBemEstar = await registrarBemEstar(
-                funcionario,
-                agora,
-                humor,
-                estresse,
-                disposicao
-            );
+    try {
+      const agora = new Date();
 
+      await registrarBemEstar(
+        funcionario,
+        agora,
+        humor,
+        estresse,
+        disposicao
+      );
 
-            setJaRegistradoHoje(true);
-            Alert.alert("Bem estar registrado com sucesso")
-        } catch (error) {
-            console.log(error)
-            Alert.alert("Erro ao registrar bem estar")
-        } finally {
-            setSalvando(false);
-        }
-
+      setJaRegistradoHoje(true);
+      Alert.alert("Sucesso", "Bem-estar registrado com sucesso!");
+    } catch (error) {
+      console.log(error);
+      Alert.alert("Erro", "Erro ao registrar bem-estar.");
+    } finally {
+      setSalvando(false);
     }
+  }
 
-    if (carregando) {
+  if (carregando) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#2d684c" />
@@ -99,8 +102,7 @@ function PageBemEstar() {
     );
   }
 
-
-    return (
+  return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.titulo}>Check-in de hoje</Text>
 
@@ -112,7 +114,6 @@ function PageBemEstar() {
         </View>
       )}
 
-      {/* pointerEvents="none" impede alterar os botões caso já tenha registrado hoje */}
       <View
         pointerEvents={jaRegistradoHoje ? "none" : "auto"}
         style={jaRegistradoHoje && styles.formularioBloqueado}
