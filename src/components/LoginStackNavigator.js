@@ -12,7 +12,6 @@ function LoginStackNavigator(){
         <Stack.Navigator initialRouneName="Login" screenOptions={{headerShown: false}}>
             <Stack.Screen name="Login" component={PageLogin}  />
             <Stack.Screen name="Cadastro" component={PageCadastro}  />
-            <Stack.Screen name="Home" component={StackNavigator} />
         </Stack.Navigator>
     )
 }

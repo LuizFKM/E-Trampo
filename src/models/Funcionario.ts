@@ -42,15 +42,20 @@ class Funcionario extends BaseModel {
     this.bemEstar.push(bemEstar);
   }
 
-  override toFirestore(): any {
-    const dados = super.toFirestore();
-    delete dados.id;
-    delete dados.senha;
-    delete dados.registroPonto;
-    dados.jornada = this.jornada ? this.jornada.toFirestore() : null;
-    dados.bemEstar = this.bemEstar ? this.bemEstar.map((b) => b.toFirestore()) : [];
-    return dados;
-  }
+  override toFirestore(): Record<string, any> {
+  const dados = super.toFirestore();
+  delete dados.id;
+  delete dados.senha;
+  delete dados.registroPonto;
+  delete dados.bemEstar;
+
+  dados.jornada =
+    this.jornada && typeof this.jornada.toFirestore === "function"
+      ? this.jornada.toFirestore()
+      : this.jornada ?? null;
+
+  return dados;
+}
 
   override fromFirestore(snapshot: any, options?: any): Funcionario {
     super.fromFirestore(snapshot, options);
