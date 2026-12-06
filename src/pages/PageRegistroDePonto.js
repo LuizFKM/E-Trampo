@@ -15,7 +15,7 @@ const LOCAL_EMPRESA = {
 const RAIO_PERMITIDO_METROS = 1000;
 
 const funcionarioMock = new Funcionario({
-    id: "func_teste_04",
+    id: "func_teste_01",
     nome: "João Silva",
     jornada: new Jornada({
         turno: Turno.Diurno,

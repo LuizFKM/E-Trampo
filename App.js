@@ -8,7 +8,7 @@ import { useState } from 'react';
 import DrawerNavigator from './src/components/DrawerNavigator';
 
 export default function App() {
-  const [usuarioLogado, setUusuarioLogado] = useState(true);
+  const [usuarioLogado, setUusuarioLogado] = useState(false);
 
 
   return (
