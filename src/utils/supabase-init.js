@@ -1,6 +1,7 @@
-import { EXPO_PUBLIC_SUPABASE_URL } from "../../credentials"
+import { EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY, } from "../../credentials"
 
 import { createClient } from "@supabase/supabase-js";
+import { decode } from "base64-arraybuffer";
 
 const supabase = createClient(
     EXPO_PUBLIC_SUPABASE_URL,
@@ -14,7 +15,7 @@ const supabase = createClient(
     }
 )
 
-async function fileUpload(arquivo, nome = null, bucket = 'public_images') {
+async function fileUpload(arquivo, nome = null, bucket = 'public_img') {
     const ext = arquivo.uri.split(".").pop()?.toLowerCase() || "bin"
     const fileName = nome != null ? `${nome}.${ext}` : `${Date.now()}.${ext}`
     const contentType = "application/octet-stream"

@@ -1,41 +1,116 @@
-import { StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
 import {
   createDrawerNavigator,
   DrawerContentScrollView,
   DrawerItem,
   DrawerItemList,
 } from "@react-navigation/drawer";
-import { Avatar, Divider, Text } from "react-native-paper";
+import { ActivityIndicator, Avatar, Divider, Text } from "react-native-paper";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  launchCameraAsync,
+  requestCameraPermissionsAsync,
+} from "expo-image-picker";
 import TabsNavigator from "./TabsNavigator";
+import useAuthService from "../services/cadastroService";
+import { fileUpload } from "../utils/supabase-init";
+import { setFuncionarioLogado } from "../slices/funcionarioLogadoSlice";
+import Funcionario from "../models/Funcionario";
 
 const Drawer = createDrawerNavigator();
 
 function DrawerContent(props) {
-  const funcionario = useSelector(
+  const funcionarioDados = useSelector(
     (state) => state.funcionarioLogado?.funcionarioLogado
   );
+  const [carregando, setCarregando] = useState(false);
 
-  const nome = funcionario?.nome || "Funcionário";
-  const email = funcionario?.email || "";
-  const fotoUrl = funcionario?.fotoUrl || funcionario?.foto || null;
+  const { atualizarPerfil } = useAuthService();
+  const dispatch = useDispatch();
+
+  const nome = funcionarioDados?.nome || "Funcionário";
+  const email = funcionarioDados?.email || "";
+  const fotoUrl = funcionarioDados?.urlImagem || null;
+
+  async function handleImageUpload() {
+    const { granted } = await requestCameraPermissionsAsync();
+    if (!granted) {
+      return Alert.alert(
+        "Permissão Negada",
+        "Você precisa liberar a câmera para alterar a sua foto de perfil."
+      );
+    }
+
+    try {
+      setCarregando(true);
+      const opcoes = {
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+        base64: true,
+      };
+
+      const result = await launchCameraAsync(opcoes);
+
+      if (!result.canceled) {
+        const image = result.assets[0];
+        const arquivoUpload = {
+          uri: image.uri,
+          mimeType: image.mimeType,
+          base64: image.base64,
+        };
+
+        const url = await fileUpload(arquivoUpload, funcionarioDados.id);
+        const novoFuncionario = new Funcionario({
+          ...funcionarioDados,
+          urlImagem: url,
+        });
+
+        const funcionarioAtualizado = await atualizarPerfil(novoFuncionario);
+
+        dispatch(
+          setFuncionarioLogado({
+            id: funcionarioAtualizado.getId(),
+            ...funcionarioAtualizado.toFirestore(),
+          })
+        );
+      }
+    } catch (err) {
+      console.error("Erro ao atualizar foto de perfil:", err);
+      Alert.alert("Erro", "Não foi possível alterar a imagem de perfil.");
+    } finally {
+      setCarregando(false);
+    }
+  }
 
   return (
     <View style={styles.container}>
       <DrawerContentScrollView {...props}>
         {/* Cabeçalho do Perfil no topo do Drawer */}
         <View style={styles.perfilHeader}>
-          {fotoUrl ? (
-            <Avatar.Image size={54} source={{ uri: fotoUrl }} />
-          ) : (
-            <Avatar.Icon
-              size={54}
-              icon="account"
-              color="#FFFFFF"
-              style={styles.avatarFallback}
-            />
-          )}
+          <TouchableOpacity
+            onPress={handleImageUpload}
+            disabled={carregando || !funcionarioDados}
+            activeOpacity={0.7}
+          >
+            {carregando ? (
+              <View style={styles.loaderAvatar}>
+                <ActivityIndicator animating={true} size="small" color="#1D6B4E" />
+              </View>
+            ) : fotoUrl ? (
+              <Avatar.Image size={54} source={{ uri: fotoUrl }} />
+            ) : (
+              <Avatar.Icon
+                size={54}
+                icon="camera-plus"
+                color="#FFFFFF"
+                style={styles.avatarFallback}
+              />
+            )}
+          </TouchableOpacity>
 
           <View style={styles.perfilInfo}>
             <Text style={styles.nomeTexto} numberOfLines={1}>
@@ -103,6 +178,14 @@ const styles = StyleSheet.create({
   },
   avatarFallback: {
     backgroundColor: "#1D6B4E",
+  },
+  loaderAvatar: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#E3EFE9",
+    alignItems: "center",
+    justifyContent: "center",
   },
   perfilInfo: {
     flex: 1,
