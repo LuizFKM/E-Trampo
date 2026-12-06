@@ -123,7 +123,25 @@ function useRegistroPontoService() {
     }
   };
 
-  return { registrarPonto, buscarPontoDeHoje, listarHistorico };
+  const obterDataDeOntem = (): Date => {
+  const ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  return ontem;
+};
+
+const buscarPontoDeOntem = async (
+  funcionarioId: string
+): Promise<RegistroPonto | null> => {
+  try {
+    const repository = new RegistroPontoRepository(funcionarioId);
+    const idOntem = gerarIdDoDia(obterDataDeOntem());
+    return await repository.buscarId(idOntem);
+  } catch (error) {
+    throw error;
+  }
+};
+
+  return { registrarPonto, buscarPontoDeHoje, listarHistorico, buscarPontoDeOntem };
 }
 
 export default useRegistroPontoService;

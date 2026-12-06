@@ -78,7 +78,25 @@ function useBemEstarService(){
     }
   };
 
-  return {registrarBemEstar, buscarBemEstarDeHoje, listarHistorico}
+  const obterDataDeOntem = (): Date => {
+  const ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  return ontem;
+};
+
+const buscarBemEstarDeOntem = async (
+  funcionarioId: string
+): Promise<BemEstar | null> => {
+  try {
+    const repository = new BemEstarRepository(funcionarioId);
+    const idOntem = gerarIdDoDia(obterDataDeOntem());
+    return await repository.buscarId(idOntem);
+  } catch (error) {
+    throw error;
+  }
+};
+
+  return {registrarBemEstar, buscarBemEstarDeHoje, listarHistorico, buscarBemEstarDeOntem}
 
 }
 

@@ -46,6 +46,14 @@ class BemEstar extends BaseModel {
     return dados;
   }
 
+  override fromFirestore(snapshot: any, options?: any): BemEstar {
+  const data = snapshot.data(options);
+  return new BemEstar({
+    id: snapshot.id,
+    ...data,
+  });
+}
+
   getDataRegistro() {
     return this.dataRegistro;
   }

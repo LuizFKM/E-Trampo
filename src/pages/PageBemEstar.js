@@ -8,7 +8,7 @@ import Funcionario from "../models/Funcionario";
 import Jornada, { Turno, TipoEscala } from "../models/Jornada";
 
 const funcionarioMock = new Funcionario({
-    id: "func_teste_04",
+    id: "func_teste_01",
     nome: "João Silva",
     jornada: new Jornada({
         turno: Turno.Diurno,
