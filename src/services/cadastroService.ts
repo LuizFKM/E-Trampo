@@ -97,11 +97,21 @@ function useAuthService() {
     }
   }
 
+  const atualizarPerfil = async (funcionario: Funcionario): Promise<Funcionario> =>{
+    try{
+      const funcionarioAtualizado = await funcionarioRepository.salvar(funcionario)
+      return funcionarioAtualizado
+    }catch(error){
+      throw error;
+    }
+  }
+
   return {
     cadastrarEmailSenha,
     loginEmailSenha,
     recuperarSenha,
     buscarFuncionario,
+    atualizarPerfil 
   };
 }
 

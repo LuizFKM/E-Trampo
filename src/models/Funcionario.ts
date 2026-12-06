@@ -11,6 +11,7 @@ class Funcionario extends BaseModel {
   private registroPonto: RegistroPonto[] | undefined;
   private bemEstar: BemEstar[] | undefined;
   private jornada: Jornada | undefined;
+  private urlImagem: string;
 
   constructor(dados?: any) {
     super(dados);
@@ -26,6 +27,7 @@ class Funcionario extends BaseModel {
     this.bemEstar = Array.isArray(dados?.bemEstar)
       ? dados.bemEstar.map((b: any) => (b instanceof BemEstar ? b : new BemEstar(b)))
       : undefined;
+    this.urlImagem = dados?.urlImagem
   }
 
   registrarPonto(registroPonto: RegistroPonto) {
@@ -48,6 +50,7 @@ class Funcionario extends BaseModel {
   delete dados.senha;
   delete dados.registroPonto;
   delete dados.bemEstar;
+  dados.urlImagem = this.urlImagem || null;
 
   dados.jornada =
     this.jornada && typeof this.jornada.toFirestore === "function"
@@ -63,6 +66,7 @@ class Funcionario extends BaseModel {
     this.nome = dados?.nome || null;
     this.email = dados?.email || null;
     this.cpf = dados?.cpf || null;
+    this.urlImagem = dados?.urlImagem
     this.jornada = dados?.jornada ? new Jornada(dados.jornada) : undefined;
     this.bemEstar = Array.isArray(dados?.bemEstar)
       ? dados.bemEstar.map((b: any) => new BemEstar(b))
@@ -78,6 +82,7 @@ class Funcionario extends BaseModel {
   getBemEstar() { return this.bemEstar; }
   getJornada() { return this.jornada; }
   setJornada(jornada: Jornada) { this.jornada = jornada; }
+  getUrlImagem(): string { return this.urlImagem; }
 }
 
 export default Funcionario;
